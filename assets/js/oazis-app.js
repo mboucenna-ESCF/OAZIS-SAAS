@@ -227,7 +227,7 @@ function route(){
  $$('.hubnav a').forEach(a=>a.classList.toggle('active',a.dataset.hub===page));
  const hasSidebar=SB[page]!==undefined;
  $('#shell').classList.toggle('full',!hasSidebar);
- $('#sidebar').style.display=hasSidebar?'flex':'none';
+ $('#sidebar').classList.toggle('hidden-sb',!hasSidebar);
  // defaults
  if(page==='platform'&&!sub)sub=S.role;
  if(SB[page]&&!sub)sub=SB[page].links[0][0];
@@ -519,101 +519,450 @@ function platformSettings(v){
  </div>`;
 }
 
-/* ---------- INTELLIGENCE ---------- */
-RENDER.intelligence=(sub,v)=>({dashboard:intelDash,satellite:intelSat,twin:intelTwin,ai:intelAI,climate:intelClimate,score:intelScore}[sub]||intelDash)(v);
+/* ==========================================================================
+   INTELLIGENCE HUB — cinematic redesign (6 sub-routes, motion-rich)
+   ========================================================================== */
+RENDER.intelligence=(sub,v)=>{
+ // teardown previous intel resources before rendering next sub-route
+ disposeGlobe();
+ killIntelTriggers();
+ ['idNdvi','satNdvi','cSpi','cSoil','aiConf','yieldCanvas'].forEach(id=>killCh(id));
+ ({dashboard:intelDash,satellite:intelSat,twin:intelTwin,ai:intelAI,climate:intelClimate,score:intelScore}[sub]||intelDash)(v);
+};
 
+/* shared Algeria SVG polygon (lifted from inspiration) */
+const algeriaPoly=()=>{
+ const pts=[[-2.13,35.10],[-1.5,35.3],[-0.6,35.7],[0.3,36.2],[1.5,36.5],[2.9,36.8],[3.9,36.9],[5.1,36.8],[6.3,37.08],[7.3,37.05],[8.6,36.9],[8.25,36.5],[8.3,35.3],[8.25,34.65],[7.6,34.0],[7.5,33.4],[8.0,32.8],[8.35,32.1],[9.3,31.9],[9.9,30.5],[9.5,30.0],[9.8,29.4],[9.9,27.8],[9.7,26.5],[10.0,25.3],[10.25,24.6],[11.55,24.3],[11.98,23.5],[8.6,21.6],[7.4,20.85],[5.8,19.45],[4.25,19.15],[3.3,18.98],[3.1,19.8],[1.8,20.3],[1.2,20.73],[-1.3,22.8],[-3.6,24.7],[-4.8,25.0],[-6.6,25.9],[-8.67,27.3],[-8.67,28.7],[-7.1,29.6],[-6.5,29.8],[-5.5,29.6],[-4.8,30.5],[-3.6,31.1],[-3.7,31.7],[-2.9,32.1],[-1.2,32.1],[-1.5,33.06],[-1.7,34.1],[-2.2,34.6]];
+ return pts.map(p=>(((p[0]+9.2)*28).toFixed(1)+','+((37.5-p[1])*28).toFixed(1))).join(' ');
+};
+
+/* ---------- intelDash: hero + globe + KPI sparklines + ticker ---------- */
 function intelDash(v){
- v.innerHTML=head('Intelligence','Command Dashboard',`<span class="chip teal"><span class="dot live"></span>Sentinel-2 · Landsat 9</span>`)+`
+ v.innerHTML=`
+ <div class="ih-rise ih-hero mb20">
+   <span class="live"><span class="pip"></span>Sentinel-2 · Live · 06:42 UTC</span>
+   <h1 style="margin-top:18px">Algeria's fields, <span class="gold">seen from space.</span></h1>
+   <p>Real-time satellite intelligence over <b>1,284 monitored farms</b> across Sétif, Tiaret, Blida and Annaba. Every pass updates the OAZIS-Score, drought triggers and yield forecasts in this command centre.</p>
+   <div class="flex wrap">
+    <a class="btn btn-gold" href="#intelligence/satellite"><span class="material-symbols-outlined">satellite_alt</span>NDVI Map</a>
+    <a class="btn btn-outline" href="#intelligence/ai"><span class="material-symbols-outlined">smart_toy</span>AI Agronomist</a>
+    <a class="btn btn-ghost" href="#intelligence/score"><span class="material-symbols-outlined">speed</span>OAZIS-Score</a>
+   </div>
+ </div>
+
+ <div class="ih-ticker mb20"><div class="ih-ticker-track">
+   ${[
+    ['#6BBF59','SÉTIF NDVI 0.61 · +0.04 WoW'],
+    ['#C9A03D','BISKRA · 312 ha new financing'],
+    ['#E8843A','BATNA · drought watch active'],
+    ['#94d3c1','SENTINEL-2A pass 14 min ago'],
+    ['#6BBF59','ALGIERS rainfall +18mm 7d'],
+    ['#C9A03D','OAIC wheat floor 6,000 DZD/Qx'],
+    ['#94d3c1','3,128 IoT devices online'],
+    ['#6BBF59','Mudaraba pool +14.2M DZD this week']
+   ].concat([
+    ['#6BBF59','SÉTIF NDVI 0.61 · +0.04 WoW'],
+    ['#C9A03D','BISKRA · 312 ha new financing'],
+    ['#E8843A','BATNA · drought watch active'],
+    ['#94d3c1','SENTINEL-2A pass 14 min ago'],
+    ['#6BBF59','ALGIERS rainfall +18mm 7d'],
+    ['#C9A03D','OAIC wheat floor 6,000 DZD/Qx'],
+    ['#94d3c1','3,128 IoT devices online'],
+    ['#6BBF59','Mudaraba pool +14.2M DZD this week']
+   ]).map(([c,t])=>`<span><span style="color:${c}">●</span>${t}</span>`).join('')}
+ </div></div>
+
  <div class="grid">
-  ${kpi('Active Satellites','4','Sentinel-2 + Landsat')}
-  ${kpi('Farms Monitored','','live NDVI','',3500)}
-  ${kpi('Avg NDVI','0.63','+0.04 WoW','up')}
-  ${kpi('Active Alerts','2','heat-stress watch','down')}
-  <div class="glass lg c7"><div class="between mb12"><div class="eyebrow">Live coverage</div><span class="chip teal">NDVI 90-day mean</span></div><div id="globe"></div>
-   <div class="grid mt20" style="gap:12px">${[['Sétif',0.61],['Tiaret',0.54],['Blida',0.68],['Annaba',0.71]].map(([w,n])=>`<div class="glass tight c3"><div class="kpi-label">${w}</div><div class="kpi-value" style="font-size:22px">${n}</div><div class="kpi-sub var">NDVI mean</div></div>`).join('')}</div></div>
-  <div class="glass lg c5"><div class="eyebrow">M4 · NDVI series</div><h3 class="mt8 mb20">Trigger / exit thresholds</h3><div class="canvas-wrap" style="height:240px"><canvas id="idNdvi"></canvas></div>
-   <div class="mt20">${['CRITICAL · Tiaret heat stress (Day 4)','HIGH · Sétif soil moisture < 25%','MEDIUM · Annaba pass delayed 6h'].map((a,i)=>`<div class="flex mb8"><span class="dot ${i===0?'':'gold'}" style="${i===0?'background:var(--error)':''}"></span><span class="sm var">${a}</span></div>`).join('')}</div></div>
+  <div class="ih-rise c8">
+    <div class="ih-globe"><div class="label"><div class="e">VISUAL 01 · LIVE EARTH</div><div class="t">Live Agricultural Algeria</div></div>
+      <div id="globe" style="position:absolute;inset:0"></div>
+      <div class="legend"><span><span style="color:#6BBF59">●</span> Monitored farms</span><span><span style="color:#C9A03D">●</span> Investment zones</span><span><span style="color:#E8843A">●</span> Risk hotspots</span></div>
+    </div>
+  </div>
+  <div class="c4" style="display:flex;flex-direction:column;gap:14px">
+   ${[
+    {ic:'public',lab:'Hectares monitored',v:'342K',unit:'',spark:'0,18 18,16 36,17 54,12 72,14 90,9 108,10 120,7',col:'#6BBF59',dlt:'+12.4K this week'},
+    {ic:'agriculture',lab:'Active farms',v:'1,284',unit:'',spark:'0,20 20,17 40,18 60,14 80,12 100,9 120,8',col:'#C9A03D',dlt:'+38 onboarded'},
+    {ic:'satellite_alt',lab:'Satellite passes / day',v:'18',unit:'',spark:'0,15 24,14 48,12 72,16 96,11 120,10',col:'#94d3c1',dlt:'Sentinel-2 + Landsat-9'},
+    {ic:'database',lab:'Data points / hour',v:'2.4',unit:'M',spark:'0,22 20,18 40,17 60,14 80,13 100,11 120,8',col:'#6BBF59',dlt:'+18% MoM'}
+   ].map(s=>`
+    <div class="ih-rise spark-card">
+      <div class="lab"><span class="material-symbols-outlined">${s.ic}</span>${s.lab}</div>
+      <div class="row">
+        <div class="v">${s.v}<small> ${s.unit}</small></div>
+        <svg viewBox="0 0 120 30" preserveAspectRatio="none" style="width:100px;height:30px"><polyline points="${s.spark}" fill="none" stroke="${s.col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="320" style="animation:ih-draw 1.8s ease both"/><circle cx="120" cy="${s.spark.split(' ').pop().split(',')[1]}" r="2.8" fill="${s.col}"><animate attributeName="opacity" values="1;0.25;1" dur="1.6s" repeatCount="indefinite"/></circle></svg>
+      </div>
+      <div class="dlt">${s.dlt}</div>
+    </div>`).join('')}
+  </div>
+ </div>
+
+ <div class="grid mt20">
+  <div class="glass lg c12 ih-rise"><div class="between mb12"><div><div class="eyebrow">AI Insights Feed</div><h3 class="mt8" style="font-size:18px">Live across the network</h3></div><span class="chip green"><span class="dot live"></span>Neural feed online</span></div>
+   <div class="grid" style="gap:14px">
+    ${[
+     ['#6BBF59','AGRONOMY','2 min ago','Parcel C4 in Sétif shows early water stress — recommend 12mm irrigation Thursday before forecast rain.'],
+     ['#C9A03D','FINANCE','11 min ago','Mudaraba pool reached 85% on Durum Wheat Sétif — projected IRR holds at 14.2%.'],
+     ['#94d3c1','CLIMATE','24 min ago','Atlantic front bringing 8–14mm to coastal corridor Friday; drought probability eased 6pp.'],
+     ['#E8843A','RISK','41 min ago','Locust corridor scan flagged early-stage activity south of M\'Sila — surveillance escalated.']
+    ].map(([c,tag,t,txt])=>`<div class="c3 ih-rise" style="background:rgba(148,211,193,0.04);border:1px solid var(--border);border-radius:13px;padding:15px"><div class="between"><span style="font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.14em;color:${c}">● ${tag}</span><span class="mono var" style="font-size:9.5px">${t}</span></div><div class="sm mt12" style="line-height:1.6;color:var(--on)">${txt}</div></div>`).join('')}
+   </div>
+  </div>
  </div>`;
- setTimeout(()=>{initGlobe();ndviChart('idNdvi');},60);
+ setTimeout(()=>{initGlobe();intelReveal('.ih-rise');},80);
 }
+
+/* ---------- intelSat: Algeria NDVI map with scan line + parcel tooltips + drought sim ---------- */
 function intelSat(v){
- v.innerHTML=head('Intelligence','Satellite Monitoring',`<span class="chip teal"><span class="dot live"></span>Sentinel-2 L2A</span>`)+`
+ const poly=algeriaPoly();
+ const parcels=[
+  {x:170,y:200,n:'Sétif',ndvi:0.61,c:'#6BBF59'},
+  {x:118,y:218,n:'Tiaret',ndvi:0.54,c:'#C9A03D'},
+  {x:198,y:200,n:'Constantine',ndvi:0.68,c:'#6BBF59'},
+  {x:215,y:195,n:'Annaba',ndvi:0.71,c:'#6BBF59'},
+  {x:170,y:296,n:'Biskra',ndvi:0.42,c:'#E8843A'},
+  {x:128,y:340,n:'Ouargla',ndvi:0.38,c:'#E8843A'}
+ ];
+ v.innerHTML=head('Intelligence','Satellite NDVI Map',`<span class="chip teal"><span class="dot live"></span>Sentinel-2 L2A · Last pass 06:42 UTC</span>`)+`
  <div class="grid">
-  <div class="glass lg c8"><div class="between mb12"><div class="eyebrow">Imagery viewer</div><div class="flex"><span class="chip teal">NDVI</span><span class="chip">NDWI</span><span class="chip">SAVI</span></div></div>
-   <div class="map"><div class="pin" style="top:30%;left:30%"></div><div class="lbl" style="top:36%;left:32%">Sétif · 0.61</div><div class="pin gold" style="top:48%;left:44%"></div><div class="lbl" style="top:54%;left:46%">Tiaret · 0.54</div><div class="pin" style="top:20%;left:55%"></div><div class="lbl" style="top:26%;left:57%">Blida · 0.68</div><div style="position:absolute;bottom:14px;right:14px" class="mono xs var">Last pass · 14 min ago</div></div></div>
-  <div class="glass lg c4"><div class="eyebrow">Satellite health</div><h3 class="mt8 mb20">Constellation</h3>
-   ${[['Sentinel-2A','online','99.9%'],['Sentinel-2B','online','99.7%'],['Landsat 9','online','98.4%'],['MODIS Aqua','standby','—']].map(([n,s,u])=>`<div class="switch-row"><div><b>${n}</b><div class="var sm">Uptime ${u}</div></div><span class="status ${s==='online'?'ok':'muted'}">${s}</span></div>`).join('')}
-   <div class="glass tight mt12"><div class="eyebrow">Pass frequency</div><div class="b mt8">Every 5 days · 10:42 local</div></div></div>
+  <div class="c8 ih-rise" style="position:relative">
+    <div class="ih-ndvi-wrap" style="position:relative">
+      <div class="between mb12"><div><div class="eyebrow">VISUAL 03 · NDVI INTELLIGENCE</div><h3 class="mt8" style="font-size:20px">National vegetation health</h3><div class="var sm mt8">Drag the time-lapse to evolve through the season.</div></div><button class="btn btn-gold btn-sm" id="ndviPlay"><span class="material-symbols-outlined">play_arrow</span>Time-lapse</button></div>
+      <svg viewBox="0 0 600 520" class="ih-ndvi-svg">
+        <defs>
+          <clipPath id="dzClip"><polygon points="${poly}"/></clipPath>
+          <linearGradient id="scanGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(107,191,89,0)"/><stop offset="100%" stop-color="rgba(107,191,89,0.45)"/></linearGradient>
+        </defs>
+        <polygon points="${poly}" fill="rgba(20,30,27,0.85)" stroke="rgba(148,211,193,0.45)" stroke-width="1.6"/>
+        <g clip-path="url(#dzClip)">
+          ${[
+            {x:170,y:200,r:80,f:'rgba(107,191,89,0.55)'},
+            {x:198,y:200,r:60,f:'rgba(46,125,50,0.6)'},
+            {x:215,y:195,r:50,f:'rgba(107,191,89,0.55)'},
+            {x:118,y:218,r:65,f:'rgba(201,160,61,0.45)'},
+            {x:170,y:296,r:50,f:'rgba(232,132,58,0.45)'},
+            {x:128,y:340,r:55,f:'rgba(232,132,58,0.4)'},
+            {x:240,y:430,r:70,f:'rgba(232,132,58,0.3)'}
+          ].map(b=>`<circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="${b.f}" style="filter:blur(14px)"/>`).join('')}
+          <rect x="0" width="600" height="80" y="-80" fill="url(#scanGrad)" opacity="0.9"><animate attributeName="y" from="-80" to="520" dur="4.8s" repeatCount="indefinite"/></rect>
+          <rect x="0" width="600" height="2.5" y="-2.5" fill="rgba(107,191,89,0.85)"><animate attributeName="y" from="-2.5" to="522" dur="4.8s" repeatCount="indefinite"/></rect>
+        </g>
+        ${parcels.map(p=>`
+          <circle cx="${p.x}" cy="${p.y}" r="5" fill="none" stroke="${p.c}" stroke-width="1.5"><animate attributeName="r" values="5;17;5" dur="2.9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0;0.7" dur="2.9s" repeatCount="indefinite"/></circle>
+          <circle cx="${p.x}" cy="${p.y}" r="6" fill="${p.c}" stroke="#0a120f" stroke-width="1.5" data-parcel="${p.n}" data-ndvi="${p.ndvi}" data-tx="${p.x}" data-ty="${p.y}" style="cursor:pointer"/>
+          <text x="${p.x+12}" y="${p.y+4}" fill="#E8F0E6" font-size="11.5" font-weight="500" font-family="IBM Plex Sans,sans-serif">${p.n}</text>
+        `).join('')}
+      </svg>
+      <div class="parcel-tip" id="parcelTip"><div id="tipName">—</div><div class="v" id="tipNdvi">NDVI —</div></div>
+      <div class="ih-legend-row mt12">
+        <span><span class="sw" style="background:#E8843A"></span>Critical</span>
+        <span><span class="sw" style="background:#C9A03D"></span>Stress</span>
+        <span><span class="sw" style="background:#d6d24a"></span>Moderate</span>
+        <span><span class="sw" style="background:#7fc77a"></span>Healthy</span>
+        <span><span class="sw" style="background:#2e7d4f"></span>Excellent</span>
+      </div>
+      <div class="field mt20"><label>Crop evolution · <span class="fval" id="monLab">November 2026</span></label><input type="range" min="0" max="11" value="11" id="monSlide"/></div>
+    </div>
+  </div>
+
+  <div class="c4 ih-rise" style="display:flex;flex-direction:column;gap:14px">
+    <div class="glass tight" id="satStatus" style="border-color:rgba(107,191,89,0.4)"><div class="flex"><span class="material-symbols-outlined text-green" style="font-size:30px">shield</span><div><b>SAFE</b><div class="var sm">NDVI mean 0.61 · within trigger</div></div></div></div>
+    <div class="glass tight"><div class="eyebrow">NDVI · 6-month trend</div><div class="canvas-wrap mt12" style="height:170px"><canvas id="satNdvi"></canvas></div></div>
+    <div class="flex" style="gap:8px"><button class="btn btn-gold btn-sm" id="droughtSim" style="flex:1"><span class="material-symbols-outlined">bolt</span>Simulate Drought</button><button class="btn btn-outline btn-sm" id="droughtReset">Reset</button></div>
+    <div class="glass tight"><div class="eyebrow">Constellation</div>${[['Sentinel-2A','online','99.9%'],['Sentinel-2B','online','99.7%'],['Landsat 9','online','98.4%'],['MODIS Aqua','standby','—']].map(([n,s,u])=>`<div class="between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><div><b style="font-size:12.5px">${n}</b><div class="var" style="font-size:11px">Uptime ${u}</div></div><span class="status ${s==='online'?'ok':'muted'}">${s}</span></div>`).join('')}</div>
+  </div>
  </div>`;
+
+ // parcel hover tooltips
+ const tip=$('#parcelTip');
+ $$('[data-parcel]').forEach(c=>{
+  c.addEventListener('mouseenter',e=>{
+   const svgRect=e.target.ownerSVGElement.getBoundingClientRect();
+   const wrapRect=e.target.closest('.ih-ndvi-wrap').getBoundingClientRect();
+   const tx=+e.target.getAttribute('data-tx'),ty=+e.target.getAttribute('data-ty');
+   const ratioX=svgRect.width/600,ratioY=svgRect.height/520;
+   tip.style.left=(svgRect.left-wrapRect.left+tx*ratioX)+'px';
+   tip.style.top=(svgRect.top-wrapRect.top+ty*ratioY)+'px';
+   $('#tipName').textContent=e.target.dataset.parcel;
+   $('#tipNdvi').textContent='NDVI '+(+e.target.dataset.ndvi).toFixed(2);
+   tip.classList.add('on');
+  });
+  c.addEventListener('mouseleave',()=>tip.classList.remove('on'));
+ });
+
+ // NDVI line + drought sim
+ const mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ $('#monSlide').addEventListener('input',e=>$('#monLab').textContent=mons[+e.target.value]+' 2026');
+ $('#droughtSim').addEventListener('click',()=>{
+  const d=Array(30).fill(0).map((_,i)=>i<14?0.6-i*0.022:0.3+Math.random()*0.04);
+  ndviChart('satNdvi',{data:d});
+  $('#satStatus').style.borderColor='rgba(232,132,58,0.55)';
+  $('#satStatus').innerHTML='<div class="flex"><span class="material-symbols-outlined text-err" style="font-size:30px">warning</span><div><b class="text-err">RED · Trigger met</b><div class="var sm">NDVI 0.32 · payout initiated</div></div></div>';
+  toast('Drought trigger','Payout of 450,000 DZD initiated via BaridiPay.','warn');
+ });
+ $('#droughtReset').addEventListener('click',()=>{ndviChart('satNdvi');$('#satStatus').style.borderColor='rgba(107,191,89,0.4)';$('#satStatus').innerHTML='<div class="flex"><span class="material-symbols-outlined text-green" style="font-size:30px">shield</span><div><b>SAFE</b><div class="var sm">NDVI mean 0.61 · within trigger</div></div></div>';});
+ $('#ndviPlay').addEventListener('click',()=>{let m=0;const sl=$('#monSlide');const it=setInterval(()=>{m++;if(m>11){clearInterval(it);return;}sl.value=m;sl.dispatchEvent(new Event('input'));},350);});
+ setTimeout(()=>{ndviChart('satNdvi');intelReveal('.ih-rise');},80);
 }
+
+/* ---------- intelTwin: isometric 3D-CSS layered farm + season slider ---------- */
 function intelTwin(v){
- v.innerHTML=head('Intelligence','Digital Twin',`<span class="chip gold">3D simulation</span>`)+`
+ const layers=[
+  {k:'soil',label:'SOIL',bg:'linear-gradient(135deg,rgba(116,75,30,0.85),rgba(74,49,20,0.95))',bc:'rgba(201,160,61,0.55)',z:-72},
+  {k:'water',label:'WATER TABLE',bg:'linear-gradient(135deg,rgba(74,158,142,0.75),rgba(46,108,98,0.9))',bc:'rgba(148,211,193,0.55)',z:-36},
+  {k:'irrigation',label:'IRRIGATION',bg:'linear-gradient(135deg,rgba(46,125,50,0.55),rgba(27,94,32,0.7))',bc:'rgba(107,191,89,0.55)',z:0},
+  {k:'crops',label:'CROPS',bg:'linear-gradient(135deg,rgba(107,191,89,0.7),rgba(74,158,90,0.85))',bc:'rgba(201,160,61,0.6)',z:36},
+  {k:'equipment',label:'EQUIPMENT',bg:'linear-gradient(135deg,rgba(201,160,61,0.55),rgba(165,130,40,0.8))',bc:'rgba(224,188,99,0.6)',z:72}
+ ];
+ const seasons=['Spring · Mar–May','Summer · Jun–Aug','Autumn · Sep–Nov','Winter · Dec–Feb'];
+ const yields=[42,48,52,38];
+ v.innerHTML=head('Intelligence','Agricultural Digital Twin',`<span class="chip gold">Parcel DZ-84-8812 · Sétif</span>`)+`
  <div class="grid">
-  <div class="glass lg c8"><div class="eyebrow">Farm simulation</div><h3 class="mt8 mb20">Sétif · Parcel 42</h3>
-   <div class="map" style="height:320px"><div style="position:absolute;inset:0;background:repeating-linear-gradient(58deg,rgba(107,191,89,0.14) 0 26px,transparent 26px 60px)"></div><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center"><span class="material-symbols-outlined" style="font-size:64px;color:var(--green-soft)">view_in_ar</span><div class="var sm mt8">Interactive 3D twin</div></div></div>
-   <div class="field mt20"><label>Time simulation <span class="fval" id="twV">Day 0 · Today</span></label><input type="range" min="-30" max="60" value="0" id="twSlider"></div></div>
-  <div class="glass lg c4"><div class="eyebrow">Comparison</div><h3 class="mt8 mb20">Current vs simulated</h3>
-   <div class="bar-row"><span class="l">NDVI</span><span class="bar"><span id="twN" style="width:61%"></span></span><span class="v" id="twNv">0.61</span></div>
-   <div class="bar-row"><span class="l">Soil moisture</span><span class="bar"><span id="twS" style="width:48%"></span></span><span class="v" id="twSv">48%</span></div>
-   <div class="bar-row"><span class="l">Biomass</span><span class="bar"><span id="twB" style="width:72%"></span></span><span class="v" id="twBv">72%</span></div>
-   <div class="glass tight mt12"><div class="eyebrow">Projection</div><div class="sm var mt8" id="twNote">Conditions stable. NDVI holding above trigger.</div></div></div>
+   <div class="glass lg c8 ih-rise">
+     <div class="eyebrow">VISUAL 02 · DIGITAL TWIN</div>
+     <h3 class="mt8 mb20" style="font-size:20px">Layered 3D model — toggle layers, scrub seasons</h3>
+     <div class="twin-stage">
+       <div class="twin-iso" id="twinIso">
+         ${layers.map(L=>`<div class="layer" data-layer="${L.k}" style="background:${L.bg};border-color:${L.bc};transform:translateZ(${L.z}px);opacity:1"><span style="color:${L.bc};font-weight:600">${L.label}</span></div>`).join('')}
+       </div>
+     </div>
+     <div class="twin-chips mt20">
+       ${layers.map(L=>`<button class="twin-chip on" data-toggle="${L.k}"><span class="material-symbols-outlined" style="font-size:14px">${({soil:'terrain',water:'water_drop',irrigation:'water_pump',crops:'eco',equipment:'agriculture'})[L.k]}</span>${L.label}</button>`).join('')}
+     </div>
+     <div class="flex mt20" style="gap:18px;border-top:1px solid var(--border);padding-top:16px">
+       <div style="flex:1"><div class="between"><span class="mono var" style="font-size:11px">SEASON</span><span class="text-green b" id="seasName">${seasons[1]}</span></div><input type="range" min="0" max="3" value="1" id="seasSlide" style="width:100%;margin-top:6px;accent-color:var(--green-soft)"></div>
+       <div style="text-align:center"><div class="kpi-value text-gold" id="seasYield" style="font-size:30px">${yields[1]}</div><div class="mono" style="font-size:9.5px;letter-spacing:.12em;color:var(--muted)">QX/HA PROJECTED</div></div>
+     </div>
+   </div>
+   <div class="c4" style="display:flex;flex-direction:column;gap:14px">
+     <div class="glass tight ih-rise"><div class="eyebrow">Live telemetry</div>
+       <div class="bar-row" style="margin-top:14px"><span class="l">NDVI plant health</span><span class="bar"><span id="tNd" style="width:78%"></span></span><span class="v" id="tNdv">0.61</span></div>
+       <div class="bar-row"><span class="l">Soil moisture · 30cm</span><span class="bar"><span id="tSm" style="width:48%"></span></span><span class="v" id="tSmv">48%</span></div>
+       <div class="bar-row"><span class="l">Biomass</span><span class="bar"><span id="tBm" style="width:72%"></span></span><span class="v" id="tBmv">72%</span></div>
+       <div class="bar-row"><span class="l">Water reserve</span><span class="bar"><span id="tWr" style="width:64%"></span></span><span class="v" id="tWrv">64%</span></div>
+     </div>
+     <div class="glass tight ih-rise gold"><div class="eyebrow">AI projection</div><div class="mt12 sm" id="twNote">Healthy growth corridor — yield projection holds with light irrigation Thursday.</div></div>
+     <div class="glass tight ih-rise"><div class="eyebrow">Active sensors</div>
+       <div class="between mt12 sm"><span class="var">IoT moisture probes</span><b>12 · online</b></div>
+       <div class="between sm"><span class="var">Weather stations</span><b>3 · online</b></div>
+       <div class="between sm"><span class="var">Solar pumps</span><b>2 · online</b></div>
+       <div class="between sm"><span class="var">Drones (weekly)</span><b>1 · standby</b></div>
+     </div>
+   </div>
  </div>`;
- const sl=$('#twSlider');sl.addEventListener('input',()=>{const d=+sl.value;$('#twV').textContent=d===0?'Day 0 · Today':(d>0?'Day +'+d+' · Forecast':'Day '+d+' · History');
-  const n=Math.max(35,Math.min(85,61+d*0.4)),s=Math.max(20,Math.min(80,48-d*0.3)),b=Math.max(40,Math.min(95,72+d*0.5));
-  $('#twN').style.width=n+'%';$('#twNv').textContent=(n/100).toFixed(2);$('#twS').style.width=s+'%';$('#twSv').textContent=Math.round(s)+'%';$('#twB').style.width=b+'%';$('#twBv').textContent=Math.round(b)+'%';
-  $('#twNote').textContent=n<55?'⚠ Simulated drought stress — Takaful trigger approaching.':'Conditions stable. NDVI holding above trigger.';});
+ // layer toggles
+ $$('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{
+  const k=btn.dataset.toggle,on=btn.classList.toggle('on');
+  const layer=$('[data-layer="'+k+'"]');if(layer){layer.style.opacity=on?'1':'0.08';layer.style.transform=on?layer.style.transform.replace(' scale(0.85)',''):layer.style.transform+' scale(0.85)';}
+ }));
+ // season slider
+ const sl=$('#seasSlide');sl.addEventListener('input',()=>{
+  const s=+sl.value;$('#seasName').textContent=seasons[s];$('#seasYield').textContent=yields[s];
+  const ndvi=[0.55,0.61,0.48,0.42][s],sm=[55,48,38,62][s],bm=[60,72,55,30][s],wr=[78,64,42,84][s];
+  $('#tNd').style.width=(ndvi*100)+'%';$('#tNdv').textContent=ndvi.toFixed(2);
+  $('#tSm').style.width=sm+'%';$('#tSmv').textContent=sm+'%';
+  $('#tBm').style.width=bm+'%';$('#tBmv').textContent=bm+'%';
+  $('#tWr').style.width=wr+'%';$('#tWrv').textContent=wr+'%';
+  $('#twNote').textContent=s===2?'⚠ Autumn harvest window — schedule combine for week 41.':s===3?'Winter rest — fertilise cover crop, monitor moisture rebuild.':s===0?'Spring emergence — light irrigation supports early growth.':'Healthy growth corridor — yield projection holds with light irrigation Thursday.';
+ });
+ setTimeout(()=>intelReveal('.ih-rise'),80);
 }
+
+/* ---------- intelAI: breathing avatar + chat ---------- */
 function intelAI(v){
- v.innerHTML=head('Intelligence','AI Agronomist',`<span class="chip teal">87% confidence</span>`)+`
+ v.innerHTML=head('Intelligence','OAZIS Advisor',`<span class="chip green"><span class="dot live"></span>Online · Sentinel-linked</span>`)+`
  <div class="grid">
-  <div class="glass lg c8"><div class="eyebrow">Field assistant</div><h3 class="mt8 mb20">Chat</h3>
-   <div id="aiChat" style="display:flex;flex-direction:column;gap:10px;max-height:340px;overflow-y:auto;padding:6px"></div>
-   <div class="flex mt12"><input id="aiIn" class="input" placeholder="Ask about NDVI, soil, rotation, weather…"><button class="btn btn-primary" id="aiSend"><span class="material-symbols-outlined">send</span></button></div>
-   <div class="flex wrap mt12">${['When should I irrigate?','Estimate my yield risk','Rotate to lentils next year?'].map(q=>`<button class="chip" data-ai="${q}">${q}</button>`).join('')}</div></div>
-  <div class="glass lg c4"><div class="eyebrow">AI confidence</div><h3 class="mt8 mb20">Model trust</h3><div class="canvas-wrap" style="height:170px"><canvas id="aiConf"></canvas></div>
-   <div class="glass tight mt12"><div class="eyebrow">Top recommendations</div>${['Irrigate within 48h','Soil test parcel 7','Defer N fertiliser 10d'].map(r=>`<div class="flex mb8 mt8"><span class="material-symbols-outlined text-green" style="font-size:16px">check_circle</span><span class="sm">${r}</span></div>`).join('')}</div></div>
+  <div class="glass lg c4 ih-rise" style="display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
+    <div class="eyebrow">VISUAL 05 · AI AGRONOMIST</div>
+    <div class="ai-avatar">
+      <div class="inner"></div><div class="sweep"></div>
+      <div class="bars">${Array(9).fill(0).map((_,i)=>`<span style="animation-delay:${(i*0.13).toFixed(2)}s"></span>`).join('')}</div>
+    </div>
+    <div><h3 style="font-size:20px">OAZIS Advisor</h3><div class="var sm mt8">Trained on Sentinel-2 + Algerian agronomic records</div></div>
+    <div class="canvas-wrap" style="width:100%;height:160px"><canvas id="aiConf"></canvas></div>
+    <div class="mono" style="font-size:11px;color:var(--gold);letter-spacing:.18em">87% CONFIDENCE</div>
+  </div>
+  <div class="glass lg c8 ih-rise" style="display:flex;flex-direction:column;gap:14px;min-height:480px">
+    <div id="aiChat" style="flex:1;display:flex;flex-direction:column;gap:11px;overflow-y:auto;max-height:360px;padding:6px"></div>
+    <div class="flex" style="gap:8px"><input id="aiIn" class="input" placeholder="Ask about NDVI, soil, rotation, weather…"><button class="btn btn-primary" id="aiSend"><span class="material-symbols-outlined">send</span></button></div>
+    <div class="flex wrap" style="gap:7px">${['Why is parcel C4 stressed?','When should I irrigate?','Will my OAZIS-Score improve?'].map(q=>`<button class="twin-chip" data-ai="${q}">${q}</button>`).join('')}</div>
+  </div>
+ </div>
+
+ <div class="grid mt20">
+  <div class="glass lg c12 ih-rise"><div class="eyebrow">Top recommendations</div>
+   <div class="grid mt12" style="gap:14px">
+    ${[
+     ['water_drop','Irrigate parcel C4 Thursday','12mm before forecast rain — avoids waterlogging risk Friday.','#94d3c1'],
+     ['eco','Defer N fertiliser 10 days','Soil organic matter is rebuilding from rotation; cuts cost ~18%.','#6BBF59'],
+     ['shield','Bundle Takaful drought cover','Trigger is 8pp from current NDVI — premium 2% of input cost.','#C9A03D'],
+     ['agriculture','Plan lentil rotation 2027','Projected +30 OAZIS-Score points; lifts ceiling to 1.5M DZD.','#E0BC63']
+    ].map(r=>`<div class="c3" style="background:rgba(148,211,193,0.04);border:1px solid var(--border);border-radius:12px;padding:14px"><span class="material-symbols-outlined" style="color:${r[3]};font-size:24px">${r[0]}</span><div class="b mt8" style="font-size:13.5px">${r[1]}</div><div class="var sm mt8">${r[2]}</div><button class="btn btn-ghost btn-sm mt12" onclick="toast('Accepted','Recommendation queued.')">Accept</button></div>`).join('')}
+   </div>
+  </div>
  </div>`;
- const chat=$('#aiChat');const push=(txt,me)=>{const d=document.createElement('div');d.style.cssText='background:'+(me?'rgba(46,125,50,0.22)':'rgba(148,211,193,0.05)')+';border:1px solid var(--border);padding:10px 13px;border-radius:12px;font-size:13px;align-self:'+(me?'flex-end':'flex-start')+';max-width:88%';d.innerHTML=(me?'':'<span class="mono text-gold xs" style="display:block;margin-bottom:4px">AI · AGRONOMIST</span>')+txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;};
- push('Hello! I\'m your OAZIS AI agronomist. Ask me about NDVI, soil, rotation, weather or finance.');
- const send=()=>{const q=$('#aiIn').value.trim();if(!q)return;push(q,true);$('#aiIn').value='';setTimeout(()=>{let a='Based on Sentinel-2 + SPI for your region: ';a+=/irrigat/i.test(q)?'soil moisture is 24% — irrigate within 48h, before Day 4 heat stress.':/rotat/i.test(q)?'rotating to lentils lifts your score ~30 pts and cuts N cost 18%.':/risk|yield/i.test(q)?'yield risk is moderate (NDVI 0.58, SPI −0.6); Takaful trigger is 8 pp away.':'monitor NDVI weekly; light irrigation if it drops below 0.50.';push(a);},600);};
+ const chat=$('#aiChat');
+ const push=(txt,me)=>{const d=document.createElement('div');d.className='ai-bubble'+(me?' me':'');d.innerHTML=(me?'':'<span class="mono text-gold xs" style="display:block;margin-bottom:4px">AI · ADVISOR</span>')+txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;};
+ const typing=()=>{const t=document.createElement('div');t.className='ai-typing';t.innerHTML='<span></span><span style="animation-delay:.2s"></span><span style="animation-delay:.4s"></span>';chat.appendChild(t);chat.scrollTop=chat.scrollHeight;return t;};
+ push('Peace be upon you, Ahmed. I have analyzed last night\'s satellite pass over your 50 ha in Sétif. Vegetation is healthy overall, but parcel C4 shows early water stress. Ask me anything.');
+ const ans={
+  c4:'Parcel C4 sits on a sandy lens with 22% lower water retention. NDVI dropped 0.07 in 10 days while neighbours held steady — a classic early-stress signature, not disease. Soil moisture at 30 cm reads 14% vs 19% field average.',
+  irrigat:'Optimal window: Thursday 04:00–07:00. Rainfall of 8–14 mm is expected Friday, so a light 12 mm irrigation Thursday avoids both stress and waterlogging. Your solar pump reservoir holds enough for 9 mm — I recommend topping up tonight.',
+  score:'Yes. If C4 recovers and you log the cover-crop rotation, my projection is +24 points by harvest — moving you from 782 to ~806, which unlocks the 1.5M DZD ceiling and a 12% Murabaha margin.',
+  rotat:'Lentils after wheat lifts your OAZIS-Score by ~30 points and cuts nitrogen cost by 18%. Tizi Ouzou cohorts that rotated in 2024 averaged +14.2 Qx/ha residual yield in year 2.',
+  default:'Based on Sentinel-2 + SPI for your region: monitor NDVI weekly; light irrigation if it drops below 0.50, and consider rotation if drought patterns persist.'
+ };
+ const send=()=>{const q=$('#aiIn').value.trim();if(!q)return;push(q,true);$('#aiIn').value='';const t=typing();setTimeout(()=>{t.remove();const k=/c4|stress/i.test(q)?'c4':/irrigat/i.test(q)?'irrigat':/score|improve/i.test(q)?'score':/rotat/i.test(q)?'rotat':'default';push(ans[k]);},850);};
  $('#aiSend').addEventListener('click',send);$('#aiIn').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
  $$('[data-ai]').forEach(b=>b.addEventListener('click',()=>{$('#aiIn').value=b.dataset.ai;send();}));
- setTimeout(()=>confidenceChart('aiConf'),60);
+ setTimeout(()=>{confidenceChart('aiConf');intelReveal('.ih-rise');},80);
 }
+
+/* ---------- intelClimate: 6 weather cards + storm tracks + 7-day rain bars ---------- */
 function intelClimate(v){
- v.innerHTML=head('Intelligence','Climate Intelligence',`<span class="chip warn"><span class="material-symbols-outlined">warning</span>2 alerts</span>`)+`
- <div class="grid">
-  <div class="glass lg c6"><div class="eyebrow">SPI · Precipitation index</div><h3 class="mt8 mb20">24-week</h3><div class="canvas-wrap"><canvas id="cSpi"></canvas></div></div>
-  <div class="glass lg c6"><div class="eyebrow">Soil organic matter</div><h3 class="mt8 mb20">Before / after</h3><div class="canvas-wrap"><canvas id="cSoil"></canvas></div></div>
-  <div class="glass lg c12"><div class="eyebrow">7-day forecast</div><h3 class="mt8 mb20">Pilot region</h3>
-   <div class="grid">${[['Tomorrow','28°C','Clear · 12%'],['Day 2','30°C','Sunny · 5%'],['Day 3','32°C','Hot · 0%'],['Day 4 · Alert','35°C','Heat stress'],['Day 5','31°C','Mild · 18%'],['Day 6','29°C','Cloudy · 40%'],['Day 7','26°C','Rain · 78%'],['10-day','18mm','Below avg']].map((d,i)=>`<div class="glass tight c3" ${i===3?'style="border-color:rgba(232,132,58,0.4)"':''}><div class="mono ${i===3?'text-err':'var'}" style="font-size:10px">${d[0]}</div><div class="kpi-value" style="font-size:22px">${d[1]}</div><div class="var sm">${d[2]}</div></div>`).join('')}</div></div>
+ const wx=[
+  {ic:'thermostat',c:'#E8843A',lab:'Temperature',v:'34',u:'°C',bar:'75%',note:'+3° vs 30-yr avg'},
+  {ic:'rainy',c:'#94d3c1',lab:'Rainfall · 7d',v:'18',u:'mm',bar:'30%',note:'Below 5-yr norm',rain:true},
+  {ic:'humidity_percentage',c:'#6BBF59',lab:'Humidity',v:'42',u:'%',bar:'42%',note:'Stable'},
+  {ic:'air',c:'#C9A03D',lab:'Wind',v:'12',u:'m/s',bar:'55%',note:'NE · Sirocco watch'},
+  {ic:'water_drop',c:'#E8843A',lab:'Drought risk',v:'62',u:'%',bar:'62%',note:'⚠ M\'Sila stressed'},
+  {ic:'flood',c:'#94d3c1',lab:'Flood risk',v:'8',u:'%',bar:'8%',note:'Wadi basins watch'}
+ ];
+ const poly=algeriaPoly();
+ v.innerHTML=head('Intelligence','Climate Command Center',`<span class="chip warn"><span class="material-symbols-outlined">warning</span>2 alerts · ERA5 + ONM Live</span>`)+`
+ <div class="glass lg ih-rise">
+   <div class="between mb20"><div><div class="eyebrow">VISUAL 04 · CLIMATE COMMAND</div><h3 class="mt8" style="font-size:20px">Atmospheric intelligence — agricultural corridor</h3></div><span class="chip green"><span class="dot live"></span>Live</span></div>
+   <div class="grid-6">
+     ${wx.map((w,i)=>`<div class="wx-card" style="animation-delay:${(i*0.12).toFixed(2)}s">${w.rain?'<div class="rain-overlay"></div>':''}<div class="lab"><span class="material-symbols-outlined" style="color:${w.c};font-size:17px">${w.ic}</span>${w.lab}</div><div class="v">${w.v}<small> ${w.u}</small></div><div class="bar"><span style="width:${w.bar};background:${w.c}"></span></div><div class="note">${w.note}</div></div>`).join('')}
+   </div>
+ </div>
+ <div class="grid mt20">
+   <div class="glass lg c6 ih-rise"><div class="eyebrow">Storm trajectories · next 72h</div><h3 class="mt8 mb20" style="font-size:18px">Two systems tracked</h3>
+     <svg viewBox="0 0 600 190" class="ih-storm">
+       <polygon points="${poly}" fill="rgba(20,30,27,0.7)" stroke="rgba(148,211,193,0.3)" stroke-width="1" transform="scale(0.62) translate(120 -40)"/>
+       <path d="M 30 50 Q 200 12 360 52 T 590 70" fill="none" stroke="#6BBF59" stroke-width="2" stroke-dasharray="7 6" opacity="0.85"/>
+       <path d="M 20 110 Q 220 80 420 105 T 590 130" fill="none" stroke="#E8843A" stroke-width="1.8" stroke-dasharray="5 7" opacity="0.7"/>
+       <circle cx="360" cy="52" r="7" fill="#6BBF59"><animate attributeName="r" values="7;12;7" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0.4;1" dur="1.8s" repeatCount="indefinite"/></circle>
+       <circle cx="420" cy="105" r="6" fill="#E8843A"><animate attributeName="r" values="6;11;6" dur="2.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0.4;1" dur="2.1s" repeatCount="indefinite"/></circle>
+     </svg>
+     <div class="flex" style="gap:18px;font-family:'IBM Plex Mono';font-size:11px;color:var(--on-var);margin-top:8px"><span class="text-green">— Atlantic front</span><span class="text-err">— Sirocco wind</span></div>
+   </div>
+   <div class="glass lg c6 ih-rise"><div class="eyebrow">7-day rainfall forecast</div><h3 class="mt8 mb20" style="font-size:18px">Pilot corridor (mm)</h3>
+     <div class="rain-bars">
+       ${[[12,'Mon',2],[5,'Tue',1],[0,'Wed',0],[0,'Thu',0],[14,'Fri',8],[18,'Sat',12],[8,'Sun',5]].map(r=>`<div class="col"><div class="v">${r[2]}</div><div class="b" style="height:${Math.max(8,r[2]*7)}px"></div><div class="d">${r[1]}</div></div>`).join('')}
+     </div>
+   </div>
+ </div>
+ <div class="grid mt20">
+   <div class="glass lg c6 ih-rise"><div class="eyebrow">SPI · 24-week trend</div><h3 class="mt8 mb20" style="font-size:18px">Standardised Precipitation Index</h3><div class="canvas-wrap"><canvas id="cSpi"></canvas></div></div>
+   <div class="glass lg c6 ih-rise"><div class="eyebrow">Soil organic matter</div><h3 class="mt8 mb20" style="font-size:18px">Before / after regenerative</h3><div class="canvas-wrap"><canvas id="cSoil"></canvas></div></div>
  </div>`;
- setTimeout(()=>{spiChart('cSpi');soilChart('cSoil');},60);
+ setTimeout(()=>{spiChart('cSpi');soilChart('cSoil');intelReveal('.ih-rise');},80);
 }
-function intelScore(v){const t=tierOf(S.score);
- v.innerHTML=head('Intelligence · M1','OAZIS-Score Engine',`<span class="chip gold">Satellite credit</span>`)+`
+
+/* ---------- intelScore: orbiting score ring + yield engine + risk list ---------- */
+function intelScore(v){
+ const sc=Math.min(100,Math.round(S.score/10));
+ const t=tierOf(S.score);
+ const comps=[
+  ['Agronomy',82,'#6BBF59'],['Climate',74,'#94d3c1'],['Finance',88,'#C9A03D'],['Sustainability',79,'#6BBF59'],['Risk',65,'#E8843A']
+ ];
+ const threats=[
+  ['Drought — Batna sector','HIGH','#E8843A'],
+  ['Pest outbreak — locust corridor','MODERATE','#C9A03D'],
+  ['Disease — septoria cluster','MODERATE','#C9A03D'],
+  ['Flash flood — wadi basins','LOW','#94d3c1'],
+  ['Market shock — import duties','WATCH','#6BBF59']
+ ];
+ v.innerHTML=head('Intelligence · M1','OAZIS Score & Yield Engine',`<span class="chip gold">Tier ${t} · ${sc}/100</span>`)+`
  <div class="grid">
-  <div class="glass lg c5"><div class="eyebrow">Inputs</div><h3 class="mt8 mb20">Farm parameters</h3>
-   <div class="field"><label>Region</label><select class="input" id="sRegion">${D.regions.slice(0,4).map(r=>`<option ${r===S.region?'selected':''}>${r}</option>`).join('')}</select></div>
-   <div class="field"><label>Crop type</label><select class="input" id="sCrop">${D.crops.map(c=>`<option ${c===S.crop?'selected':''}>${c}</option>`).join('')}</select></div>
-   <div class="field"><label>Farm size (ha) <span class="fval" id="sHaV">${S.size}</span></label><input type="range" min="1" max="200" value="${S.size}" id="sHa"></div>
-   <div class="field"><label>3-yr avg yield (Qx/ha) <span class="fval" id="sYV">${S.yield}</span></label><input type="range" min="0" max="100" value="${S.yield}" id="sY"></div>
-   <div class="flex wrap" style="gap:16px;margin:6px 0"><label class="toggle"><input type="checkbox" id="sIrr" ${S.irrigation?'checked':''}><span class="track"></span>Irrigation</label><label class="toggle"><input type="checkbox" id="sRot" ${S.rotation?'checked':''}><span class="track"></span>Crop rotation</label></div>
-   <button class="btn btn-primary full mt20" id="sRun"><span class="material-symbols-outlined">refresh</span>Refresh Score</button></div>
-  <div class="glass lg c7"><div class="eyebrow">Result</div><h3 class="mt8 mb20">Score & breakdown</h3>
-   <div class="grid"><div class="c5">${gauge('sGauge',S.score)}<div class="center mt12"><span class="chip tier-${t}" id="sTier">Tier ${t}</span></div></div>
-    <div class="c7"><div id="sBars">${riskBars()}</div>
-     <div class="glass tight mt12"><div class="between"><span class="var sm">Credit ceiling</span><b id="sCeil">${dzd(ceil(t))}</b></div><div class="between"><span class="var sm">Murabaha margin</span><b id="sMarg">${(margin(t)*100).toFixed(0)}%</b></div><div class="between"><span class="var sm">Takaful premium</span><b>2.0% base</b></div></div></div></div></div>
+   <div class="glass lg c5 ih-rise" style="display:flex;flex-direction:column">
+     <div class="eyebrow">VISUAL 08 · OAZIS SCORE</div>
+     <h3 class="mt8" style="font-size:20px">Intelligence Score Ring</h3>
+     <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:18px 0">
+       <div class="score-stage" id="scoreStage">
+         <svg width="300" height="300" viewBox="0 0 300 300">
+           <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(148,211,193,0.1)" stroke-width="12"/>
+           <defs><linearGradient id="scoreG" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#2E7D32"/><stop offset="55%" stop-color="#6BBF59"/><stop offset="100%" stop-color="#C9A03D"/></linearGradient></defs>
+           <circle cx="150" cy="150" r="118" fill="none" stroke="url(#scoreG)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 150 150)" stroke-dasharray="743" stroke-dashoffset="${743*(1-sc/100)}" id="scoreArc" style="transition:stroke-dashoffset 1.5s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 0 8px rgba(107,191,89,0.4))"/>
+           <circle cx="150" cy="150" r="98" fill="none" stroke="rgba(148,211,193,0.12)" stroke-width="1" stroke-dasharray="3 6"/>
+         </svg>
+         <div class="orbits"><span class="o1"></span><span class="o2"></span><span class="o3"></span></div>
+         <div class="text"><div class="v" id="scoreV">${sc}</div><div class="of">OF 100 · TIER ${t}</div></div>
+       </div>
+     </div>
+     <div style="display:flex;flex-direction:column;gap:9px">
+       ${comps.map(c=>`<div class="flex" style="gap:11px"><div style="width:110px;font-family:'IBM Plex Mono';font-size:11px;color:var(--on-var)">${c[0]}</div><div style="flex:1;height:6px;background:rgba(148,211,193,0.08);border-radius:999px;overflow:hidden"><div style="height:100%;border-radius:999px;background:${c[2]};width:${c[1]}%"></div></div><div style="width:32px;font-family:'IBM Plex Mono';font-size:11.5px;font-weight:600;color:${c[2]};text-align:end">${c[1]}</div></div>`).join('')}
+     </div>
+     <button class="btn btn-primary full mt20" id="scoreRecalc"><span class="material-symbols-outlined">autorenew</span>Recalculate from latest pass</button>
+   </div>
+
+   <div class="glass lg c7 ih-rise" style="display:flex;flex-direction:column">
+     <div class="between mb20"><div><div class="eyebrow">VISUAL 07 · PREDICTIVE YIELD ENGINE</div><h3 class="mt8" style="font-size:20px">Ensemble forecast</h3><div class="var sm mt8">Weather · soil · management</div></div><div class="flex" style="gap:7px">${['base','optimistic','drought'].map((s,i)=>`<button class="twin-chip ${i===0?'on':''}" data-scen="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div></div>
+     <svg viewBox="0 0 640 230" class="yield-svg" id="yieldSvg">
+       <line x1="0" y1="190" x2="640" y2="190" stroke="rgba(148,211,193,0.15)" stroke-width="1"/>
+       <line x1="0" y1="120" x2="640" y2="120" stroke="rgba(148,211,193,0.07)" stroke-width="1"/>
+       <line x1="0" y1="50" x2="640" y2="50" stroke="rgba(148,211,193,0.07)" stroke-width="1"/>
+       <polygon id="yBand" points="0,140 80,135 160,130 240,125 320,115 400,100 480,85 560,70 640,55 640,150 560,150 480,155 400,160 320,165 240,170 160,170 80,175 0,180" fill="rgba(107,191,89,0.12)" style="transition:all .6s ease"/>
+       <polyline id="yHist" points="0,160 80,158 160,152 240,148 320,140" fill="none" stroke="rgba(148,211,193,0.5)" stroke-width="2" stroke-dasharray="1400" style="animation:ih-draw 2.2s ease both"/>
+       <polyline id="yFore" points="320,140 400,118 480,95 560,80 640,68" fill="none" stroke="#6BBF59" stroke-width="2.6" stroke-dasharray="6 5" style="transition:all .6s ease"/>
+       <circle id="yDot" cx="320" cy="140" r="6" fill="#C9A03D"><animate attributeName="r" values="6;10;6" dur="2s" repeatCount="indefinite"/></circle>
+       <text x="8" y="44" fill="var(--muted)" font-size="11" font-family="IBM Plex Mono">60 Qx/ha</text>
+       <text x="8" y="114" fill="var(--muted)" font-size="11" font-family="IBM Plex Mono">40</text>
+       <text x="8" y="184" fill="var(--muted)" font-size="11" font-family="IBM Plex Mono">20</text>
+       <text x="320" y="215" fill="#6BBF59" font-size="11" font-family="IBM Plex Mono" text-anchor="middle">TODAY</text>
+     </svg>
+     <div class="grid mt20" style="gap:14px;border-top:1px solid var(--border);padding-top:16px">
+       <div class="c4"><div class="mono" style="font-size:10px;letter-spacing:.12em;color:var(--muted)">EXPECTED HARVEST</div><div class="kpi-value text-green" id="yExp" style="font-size:26px;margin-top:5px">52<small style="font-size:11px;color:var(--muted)"> Qx/ha</small></div></div>
+       <div class="c4"><div class="mono" style="font-size:10px;letter-spacing:.12em;color:var(--muted)">CONFIDENCE</div><div class="kpi-value" id="yConf" style="font-size:26px;margin-top:5px">87%</div></div>
+       <div class="c4"><div class="mono" style="font-size:10px;letter-spacing:.12em;color:var(--muted)">HARVEST VALUE</div><div class="kpi-value text-gold" id="yVal" style="font-size:26px;margin-top:5px">11.7<small style="font-size:11px;color:var(--muted)"> M DZD</small></div></div>
+     </div>
+   </div>
+ </div>
+
+ <div class="grid mt20">
+   <div class="glass lg c5 ih-rise"><div class="eyebrow">Inputs · M1 model</div><h3 class="mt8 mb20" style="font-size:18px">Farm parameters</h3>
+     <div class="field"><label>Region</label><select class="input" id="sRegion">${D.regions.slice(0,4).map(r=>`<option ${r===S.region?'selected':''}>${r}</option>`).join('')}</select></div>
+     <div class="field"><label>Crop type</label><select class="input" id="sCrop">${D.crops.map(c=>`<option ${c===S.crop?'selected':''}>${c}</option>`).join('')}</select></div>
+     <div class="field"><label>Farm size (ha) <span class="fval" id="sHaV">${S.size}</span></label><input type="range" min="1" max="200" value="${S.size}" id="sHa"></div>
+     <div class="field"><label>3-yr avg yield (Qx/ha) <span class="fval" id="sYV">${S.yield}</span></label><input type="range" min="0" max="100" value="${S.yield}" id="sY"></div>
+     <div class="flex wrap" style="gap:18px;margin:6px 0"><label class="toggle"><input type="checkbox" id="sIrr" ${S.irrigation?'checked':''}><span class="track"></span>Irrigation</label><label class="toggle"><input type="checkbox" id="sRot" ${S.rotation?'checked':''}><span class="track"></span>Crop rotation</label></div>
+     <button class="btn btn-gold full mt20" id="sRun"><span class="material-symbols-outlined">refresh</span>Refresh Score</button>
+     <div class="glass tight mt20"><div class="between"><span class="var sm">Credit ceiling</span><b id="sCeil">${dzd(ceil(t))}</b></div><div class="between"><span class="var sm">Murabaha margin</span><b id="sMarg">${(margin(t)*100).toFixed(0)}%</b></div><div class="between"><span class="var sm">Takaful premium</span><b>2.0% base</b></div></div>
+   </div>
+   <div class="glass lg c7 ih-rise"><div class="eyebrow">VISUAL 10 · RISK RADAR</div><h3 class="mt8 mb20" style="font-size:18px">Active threats</h3>
+     ${threats.map(th=>`<div class="threat"><span class="pip" style="background:${th[2]}"></span><div class="n">${th[0]}</div><div class="lv" style="color:${th[2]}">${th[1]}</div></div>`).join('')}
+     <div class="glass tight mt20"><div class="eyebrow">Risk breakdown</div><div class="mt12">${[['NDVI Plant Health',82],['Water Stress Resistance',68],['Climate Risk Factor',55],['Soil Organic Matter',79]].map(b=>`<div class="bar-row"><span class="l">${b[0]}</span><span class="bar"><span style="width:${b[1]}%"></span></span><span class="v">${b[1]}%</span></div>`).join('')}</div></div>
+   </div>
  </div>`;
+
+ // recalculate button — orbits + score animation
+ const recalc=()=>{
+  const irr=$('#sIrr').checked,rot=$('#sRot').checked,y=+$('#sY').value;
+  const ndvi=Math.min(1,0.65+(irr?.1:0)+(rot?.05:0)+y/200),ws=Math.min(1,0.7+(irr?.2:0)),cr=Math.min(1,0.6+y/300),so=Math.min(1,0.7+(rot?.15:0));
+  const raw=Math.round(Math.min(1000,(ndvi*.35+ws*.25+cr*.2+so*.2)*1000));
+  S.score=raw;S.region=$('#sRegion').value;S.crop=$('#sCrop').value;S.size=+$('#sHa').value;S.yield=y;S.irrigation=irr;S.rotation=rot;persist();
+  const t=tierOf(raw),sc=Math.min(100,Math.round(raw/10));
+  const arc=$('#scoreArc');if(arc)arc.style.strokeDashoffset=(743*(1-sc/100));
+  // animate number
+  const sv=$('#scoreV'),start=+sv.textContent||0,t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/1200),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sv.textContent=Math.round(start+(sc-start)*e);if(k<1)requestAnimationFrame(step);})(t0);
+  $('#sCeil').textContent=dzd(ceil(t));$('#sMarg').textContent=(margin(t)*100).toFixed(0)+'%';
+  toast('Score recalculated','OAZIS-Score '+raw+' · Tier '+t);
+ };
  const sync=()=>{$('#sHaV').textContent=$('#sHa').value;$('#sYV').textContent=$('#sY').value;};
  $('#sHa').addEventListener('input',sync);$('#sY').addEventListener('input',sync);
- const compute=()=>{const irr=$('#sIrr').checked,rot=$('#sRot').checked,y=+$('#sY').value;
-  const ndvi=Math.min(1,0.65+(irr?.1:0)+(rot?.05:0)+y/200),ws=Math.min(1,0.7+(irr?.2:0)),cr=Math.min(1,0.6+y/300),so=Math.min(1,0.7+(rot?.15:0));
-  const raw=Math.round(Math.min(1000,(ndvi*.35+ws*.25+cr*.2+so*.2)*1000));S.score=raw;S.region=$('#sRegion').value;S.crop=$('#sCrop').value;S.size=+$('#sHa').value;S.yield=y;S.irrigation=irr;S.rotation=rot;persist();
-  const t=tierOf(raw);animGauge('sGauge',raw);$('#sTier').className='chip tier-'+t;$('#sTier').textContent='Tier '+t;$('#sCeil').textContent=dzd(ceil(t));$('#sMarg').textContent=(margin(t)*100).toFixed(0)+'%';
-  $('#sBars').innerHTML=riskBars({a:Math.round(ndvi*100),b:Math.round(ws*100),c:Math.round(cr*100),d:Math.round(so*100)});
-  toast('Score computed','OAZIS-Score '+raw+' · Tier '+t);};
- $('#sRun').addEventListener('click',compute);setTimeout(()=>animGauge('sGauge',S.score),60);
+ $('#sRun').addEventListener('click',recalc);$('#scoreRecalc').addEventListener('click',recalc);
+ // yield scenarios
+ const scen={base:{fore:'320,140 400,118 480,95 560,80 640,68',exp:'52',conf:'87%',val:'11.7',col:'#6BBF59'},optimistic:{fore:'320,140 400,110 480,80 560,55 640,32',exp:'62',conf:'74%',val:'14.0',col:'#C9A03D'},drought:{fore:'320,140 400,135 480,140 560,150 640,162',exp:'34',conf:'82%',val:'7.6',col:'#E8843A'}};
+ $$('[data-scen]').forEach(b=>b.addEventListener('click',()=>{
+  $$('[data-scen]').forEach(x=>x.classList.toggle('on',x===b));
+  const s=scen[b.dataset.scen];
+  $('#yFore').setAttribute('points',s.fore);$('#yFore').setAttribute('stroke',s.col);
+  $('#yExp').innerHTML=s.exp+'<small style="font-size:11px;color:var(--muted)"> Qx/ha</small>';$('#yExp').style.color=s.col;
+  $('#yConf').textContent=s.conf;$('#yVal').innerHTML=s.val+'<small style="font-size:11px;color:var(--muted)"> M DZD</small>';
+ }));
+ setTimeout(()=>intelReveal('.ih-rise'),80);
 }
 
 /* ---------- CAPITAL ---------- */
@@ -850,19 +1199,65 @@ window.openExpert=()=>openModal(`<div class="modal-head"><h3>Ask an Expert</h3><
 window.openUser=()=>openModal(`<div class="modal-head"><h3>Add user</h3><button class="x" onclick="closeModal()">×</button></div><div class="field"><label>Full name</label><input class="input" placeholder="e.g. Yasmine Hamidi"></div><div class="field"><label>Role</label><select class="input"><option>Farmer</option><option>Distributor</option><option>Agronomist</option><option>Investor</option></select></div><div class="field"><label>Region</label><select class="input">${D.regions.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="flex mt12"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" style="flex:1" onclick="closeModal();toast('User added','Onboarding email sent.')">Add user</button></div>`);
 
 /* ---------- Three.js globe ---------- */
-function initGlobe(){const el=$('#globe');if(!el||!window.THREE)return;
+/* ---------- Three.js globe (leak-safe) ---------- */
+let _globe=null;
+function disposeGlobe(){
+ if(!_globe)return;
+ try{
+  _globe.alive=false;
+  if(_globe.resize) window.removeEventListener('resize',_globe.resize);
+  if(_globe.scene){_globe.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
+  if(_globe.ren){_globe.ren.dispose();if(_globe.ren.domElement&&_globe.ren.domElement.parentNode)_globe.ren.domElement.parentNode.removeChild(_globe.ren.domElement);}
+ }catch(e){}
+ _globe=null;
+}
+function initGlobe(){
+ disposeGlobe();
+ const el=$('#globe');if(!el||!window.THREE)return;
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,el.clientWidth/el.clientHeight,0.1,1000);cam.position.z=8;
- const ren=new THREE.WebGLRenderer({alpha:true,antialias:true});ren.setSize(el.clientWidth,el.clientHeight);ren.setPixelRatio(window.devicePixelRatio);el.innerHTML='';el.appendChild(ren.domElement);
+ const ren=new THREE.WebGLRenderer({alpha:true,antialias:true});ren.setSize(el.clientWidth,el.clientHeight);ren.setPixelRatio(Math.min(window.devicePixelRatio,2));el.innerHTML='';el.appendChild(ren.domElement);
  const geo=new THREE.SphereGeometry(2.5,64,64);
- scene.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x10241a,metalness:.4,roughness:.65,emissive:0x0a1a10})));
- const wire=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x6BBF59,wireframe:true,transparent:true,opacity:.16}));scene.add(wire);
- scene.add(new THREE.Mesh(new THREE.SphereGeometry(2.7,32,32),new THREE.MeshBasicMaterial({color:0xC9A03D,transparent:true,opacity:.05})));
- [[36.19,5.41],[35.37,1.32],[36.47,2.83],[36.9,7.76],[36.75,3.06]].forEach(([lat,lon])=>{const phi=(90-lat)*Math.PI/180,th=(lon+180)*Math.PI/180,x=-2.55*Math.sin(phi)*Math.cos(th),z=2.55*Math.sin(phi)*Math.sin(th),y=2.55*Math.cos(phi);
-  const pin=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,12),new THREE.MeshBasicMaterial({color:0xC9A03D}));pin.position.set(x,y,z);scene.add(pin);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(0.08,0.12,24),new THREE.MeshBasicMaterial({color:0x6BBF59,transparent:true,opacity:.6,side:THREE.DoubleSide}));ring.position.set(x,y,z);ring.lookAt(0,0,0);scene.add(ring);});
- scene.add(new THREE.AmbientLight(0xffffff,.7));const dir=new THREE.DirectionalLight(0x6BBF59,.9);dir.position.set(5,3,5);scene.add(dir);
- let rot=0;(function anim(){rot+=0.0026;scene.rotation.y=rot;wire.rotation.y=rot;requestAnimationFrame(anim);ren.render(scene,cam);})();
- window.addEventListener('resize',()=>{if(!el.clientWidth)return;cam.aspect=el.clientWidth/el.clientHeight;cam.updateProjectionMatrix();ren.setSize(el.clientWidth,el.clientHeight);});}
+ const earth=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x102117,metalness:.45,roughness:.6,emissive:0x0a1a10}));scene.add(earth);
+ const wire=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x6BBF59,wireframe:true,transparent:true,opacity:.18}));scene.add(wire);
+ scene.add(new THREE.Mesh(new THREE.SphereGeometry(2.72,32,32),new THREE.MeshBasicMaterial({color:0xC9A03D,transparent:true,opacity:.06})));
+ // Algeria highlight ring
+ const algR=new THREE.Mesh(new THREE.RingGeometry(0.42,0.62,40),new THREE.MeshBasicMaterial({color:0xE0BC63,transparent:true,opacity:.55,side:THREE.DoubleSide}));
+ const aphi=(90-30)*Math.PI/180,ath=(3+180)*Math.PI/180;algR.position.set(-2.55*Math.sin(aphi)*Math.cos(ath),2.55*Math.cos(aphi),2.55*Math.sin(aphi)*Math.sin(ath));algR.lookAt(0,0,0);scene.add(algR);
+ // markers: green=farm, gold=invest, orange=risk
+ const M=[
+  {lat:36.19,lon:5.41,c:0x6BBF59},{lat:36.36,lon:6.61,c:0x6BBF59},{lat:36.75,lon:3.05,c:0x6BBF59},{lat:35.70,lon:-0.64,c:0x6BBF59},
+  {lat:35.37,lon:1.32,c:0xC9A03D},{lat:34.85,lon:5.73,c:0xC9A03D},{lat:31.95,lon:5.33,c:0xC9A03D},
+  {lat:35.55,lon:6.17,c:0xE8843A},{lat:35.70,lon:4.54,c:0xE8843A},{lat:27.87,lon:-0.29,c:0xE8843A}
+ ];
+ M.forEach(m=>{const phi=(90-m.lat)*Math.PI/180,th=(m.lon+180)*Math.PI/180,x=-2.55*Math.sin(phi)*Math.cos(th),z=2.55*Math.sin(phi)*Math.sin(th),y=2.55*Math.cos(phi);
+  const pin=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,12),new THREE.MeshBasicMaterial({color:m.c}));pin.position.set(x,y,z);scene.add(pin);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.07,0.1,20),new THREE.MeshBasicMaterial({color:m.c,transparent:true,opacity:.6,side:THREE.DoubleSide}));ring.position.set(x,y,z);ring.lookAt(0,0,0);scene.add(ring);});
+ // satellite orbit
+ const sat=new THREE.Mesh(new THREE.IcosahedronGeometry(0.07,0),new THREE.MeshBasicMaterial({color:0xE0BC63}));scene.add(sat);
+ const orbit=new THREE.Mesh(new THREE.RingGeometry(3.4,3.42,80),new THREE.MeshBasicMaterial({color:0xE0BC63,transparent:true,opacity:.18,side:THREE.DoubleSide}));orbit.rotation.x=Math.PI*0.35;scene.add(orbit);
+ scene.add(new THREE.AmbientLight(0xffffff,.7));const dir=new THREE.DirectionalLight(0x9BCF8B,.95);dir.position.set(5,3,5);scene.add(dir);
+ const state={alive:true,scene,ren,satA:0};
+ _globe=state;
+ const resize=()=>{if(!el.clientWidth)return;cam.aspect=el.clientWidth/el.clientHeight;cam.updateProjectionMatrix();ren.setSize(el.clientWidth,el.clientHeight);};
+ window.addEventListener('resize',resize);state.resize=resize;
+ // initial rotation so Algeria faces camera
+ scene.rotation.y=-1.1;scene.rotation.x=-0.25;
+ let rot=-1.1;
+ (function anim(){if(!state.alive)return;
+  rot+=0.0021;scene.rotation.y=rot;wire.rotation.y=rot;
+  state.satA+=0.014;sat.position.set(Math.cos(state.satA)*3.4,Math.sin(state.satA)*2.2,Math.sin(state.satA)*3.4*0.35);
+  requestAnimationFrame(anim);ren.render(scene,cam);})();
+}
+
+/* ---------- GSAP ScrollTrigger lifecycle ---------- */
+let _intelTriggers=[];
+function killIntelTriggers(){if(window.ScrollTrigger){_intelTriggers.forEach(t=>{try{t.kill()}catch(e){}});}_intelTriggers=[];}
+function intelReveal(sel){
+ if(!window.gsap)return;
+ $$(sel).forEach((el,i)=>{
+  gsap.fromTo(el,{opacity:0,y:18},{opacity:1,y:0,duration:.55,ease:'power2.out',delay:i*0.06});
+ });
+}
 
 /* ---------- counters ---------- */
 function animateCounters(){$$('.ticker').forEach(el=>{if(el.dataset.done)return;el.dataset.done='1';const end=+el.dataset.count,t0=performance.now();
