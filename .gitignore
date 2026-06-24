@@ -1,0 +1,3 @@
+# UI/UX Pro Max — Python bytecode caches
+.claude/skills/**/__pycache__/
+.claude/skills/**/*.pyc
