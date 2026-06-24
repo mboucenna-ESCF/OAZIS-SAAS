@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OAZIS — Sharia-compliant Satellite Agricultural Finance</title>
+<meta name="description" content="OAZIS: Orchestration Agricole Zéro Intermédiation Standardisée. Replace land-title collateral with satellite scoring, automate Takaful drought insurance, and connect farmers, distributors and investors across Algeria." />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect rx='14' width='64' height='64' fill='%2394d3c1'/><text x='32' y='44' font-family='Plus Jakarta Sans,sans-serif' font-weight='800' font-size='34' text-anchor='middle' fill='%23121416'>O</text></svg>" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.4/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+
+<!-- ====== TOPBAR ====== -->
+<header class="topbar">
+  <div class="left">
+    <a href="#landing" class="brand">
+      <div class="brand-mark">و</div>
+      <div class="brand-name">OA<span>ZIS</span></div>
+    </a>
+    <nav class="nav-pill">
+      <a href="#landing" data-nav="landing"><span class="material-symbols-outlined" style="font-size:16px">grass</span> Home</a>
+      <a href="#platform" data-nav="platform"><span class="material-symbols-outlined" style="font-size:16px">dashboard</span> Platform</a>
+      <a href="#intelligence" data-nav="intelligence"><span class="material-symbols-outlined" style="font-size:16px">satellite_alt</span> Intelligence</a>
+      <a href="#capital" data-nav="capital"><span class="material-symbols-outlined" style="font-size:16px">savings</span> Capital Hub</a>
+      <a href="#os" data-nav="os"><span class="material-symbols-outlined" style="font-size:16px">terminal</span> OS</a>
+      <a href="#knowledge" data-nav="knowledge"><span class="material-symbols-outlined" style="font-size:16px">school</span> Knowledge</a>
+    </nav>
+  </div>
+  <div class="right">
+    <div class="search">
+      <span class="material-symbols-outlined" style="font-size:18px">search</span>
+      <input placeholder="Search modules, contracts, farmers..." />
+      <span class="kbd">⌘K</span>
+    </div>
+    <button class="btn-ghost btn btn-sm" title="Notifications"><span class="material-symbols-outlined" style="font-size:18px">notifications</span></button>
+    <div class="role-switcher" id="roleSwitcher">
+      <button class="trigger" id="roleTrigger">
+        <span class="avatar" id="roleAvatar">F</span>
+        <div style="display:flex;flex-direction:column;line-height:1.1;text-align:left">
+          <span style="font-size:12.5px;font-weight:600" id="roleName">Farmer</span>
+          <span class="mono" style="font-size:9.5px;color:var(--text-muted)">Role</span>
+        </div>
+        <span class="material-symbols-outlined" style="font-size:18px;color:var(--text-muted)">expand_more</span>
+      </button>
+      <div class="menu" id="roleMenu">
+        <button data-role="farmer"><span class="material-symbols-outlined ico">agriculture</span>Farmer Dashboard</button>
+        <button data-role="distributor"><span class="material-symbols-outlined ico">local_shipping</span>Distributor Dashboard</button>
+        <button data-role="agronomist"><span class="material-symbols-outlined ico">science</span>Agronomist Dashboard</button>
+        <button data-role="admin"><span class="material-symbols-outlined ico">admin_panel_settings</span>Admin Control Centre</button>
+        <button data-role="investor"><span class="material-symbols-outlined ico">trending_up</span>Investor Hub</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ====== APP SHELL ====== -->
+<div class="app-shell" id="appShell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-group">
+      <div class="sidebar-label">Workspace</div>
+      <a data-sub="overview" class="active"><span class="material-symbols-outlined ico">space_dashboard</span>Overview</a>
+      <a data-sub="role"><span class="material-symbols-outlined ico">badge</span>My Role</a>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-label">Modules</div>
+      <a href="#platform/m1" data-sub="m1"><span class="material-symbols-outlined ico">speed</span>M1 · OAZIS-Score</a>
+      <a href="#platform/m2" data-sub="m2"><span class="material-symbols-outlined ico">warehouse</span>M2 · WRF</a>
+      <a href="#platform/m3" data-sub="m3"><span class="material-symbols-outlined ico">request_quote</span>M3 · Murabaha / Salam</a>
+      <a href="#platform/m4" data-sub="m4"><span class="material-symbols-outlined ico">shield</span>M4 · Takaful</a>
+      <a href="#platform/m5" data-sub="m5"><span class="material-symbols-outlined ico">groups</span>M5 · P2P Mudaraba</a>
+      <a href="#platform/m6" data-sub="m6"><span class="material-symbols-outlined ico">agriculture</span>M6 · IoT Ijara</a>
+      <a href="#platform/m7" data-sub="m7"><span class="material-symbols-outlined ico">hub</span>M7 · B2B SCF</a>
+      <a href="#platform/m8" data-sub="m8"><span class="material-symbols-outlined ico">eco</span>M8 · Regen / ESG</a>
+      <a href="#platform/m9" data-sub="m9"><span class="material-symbols-outlined ico">terrain</span>M9 · OAZIS-LAND</a>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-label">Quick</div>
+      <a href="#capital"><span class="material-symbols-outlined ico">savings</span>Capital Hub</a>
+      <a href="#intelligence"><span class="material-symbols-outlined ico">satellite_alt</span>Intelligence</a>
+      <a href="#os"><span class="material-symbols-outlined ico">terminal</span>Command OS</a>
+      <a href="#knowledge"><span class="material-symbols-outlined ico">school</span>Knowledge</a>
+    </div>
+    <div class="sidebar-group" style="margin-top:auto">
+      <div class="glass glass-tight" style="background:linear-gradient(135deg,rgba(148,211,193,0.18),rgba(161,216,32,0.08));border-color:rgba(148,211,193,0.3)">
+        <div class="mono" style="color:#0b1210">SYSTEM</div>
+        <div style="font-size:13.5px;font-weight:700;color:#fff;margin:6px 0">All services live</div>
+        <div class="flex-row"><span class="dot live"></span><span class="text-sm text-muted">DLT · Takaful · BaridiPay</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- =================== LANDING =================== -->
+    <section id="page-landing" class="page">
+      <div class="hero">
+        <div>
+          <span class="chip chip-primary"><span class="material-symbols-outlined" style="font-size:14px">verified</span> Sharia-compliant · Algeria-first</span>
+          <h1 class="mt-12">Satellite finance for a <span class="accent">collateral-free</span> agricultural future.</h1>
+          <p class="lead">OAZIS replaces land-title collateral with satellite credit scoring, automates Takaful drought insurance, and connects farmers, distributors and investors — without mandatory bank intermediation.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="#platform"><span class="material-symbols-outlined">rocket_launch</span> Launch Platform</a>
+            <a class="btn btn-ghost btn-lg" href="#intelligence"><span class="material-symbols-outlined">satellite_alt</span> View Live Intelligence</a>
+            <a class="btn btn-outline btn-lg" href="#capital">Browse Capital Hub</a>
+          </div>
+          <div class="hero-stats">
+            <div class="kpi"><span class="kpi-label">Active Farmers</span><span class="kpi-value"><span class="ticker" data-count="3500">0</span></span><span class="kpi-sub kpi-up">+18.4% MoM</span></div>
+            <div class="kpi"><span class="kpi-label">Credit Mobilised</span><span class="kpi-value"><span class="ticker" data-count="450">0</span>M DZD</span><span class="kpi-sub kpi-up">+12.1% MoM</span></div>
+            <div class="kpi"><span class="kpi-label">Hectares Insured</span><span class="kpi-value"><span class="ticker" data-count="124000">0</span></span><span class="kpi-sub">Sétif · Tiaret · Blida · Annaba</span></div>
+          </div>
+        </div>
+        <div class="hero-art">
+          <div class="ring r1"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+          <div class="core">و<br><span style="font-size:10px;font-weight:600;letter-spacing:.18em">OAZIS</span></div>
+          <div class="float f1"><span class="mono">M1 · Score</span><b>OAZIS 782 · A</b></div>
+          <div class="float f2"><span class="mono">M4 · Takaful</span><b>NDVI 0.58 · SAFE</b></div>
+          <div class="float f3"><span class="mono">M2 · WRF</span><b>Token #4F2A · ACTIVE</b></div>
+          <div class="float f4"><span class="mono">M5 · Mudaraba</span><b>+14.8% IRR</b></div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <div><div class="eyebrow">Why OAZIS</div><h2>Nine modules, one orchestrated stack</h2></div>
+        <a href="#platform" class="btn btn-ghost btn-sm">Explore all modules <span class="material-symbols-outlined" style="font-size:16px">arrow_forward</span></a>
+      </div>
+      <div class="card-grid">
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">speed</span></div><h4>OAZIS-Score</h4><p>Satellite-driven credit (NDVI, SPI, soil OM, climate) replaces land-title collateral.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">warehouse</span></div><h4>Warehouse Receipts</h4><p>Tokenised, Law 25-10 compliant DLT receipts — borrow against stored grain.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">request_quote</span></div><h4>Murabaha & Salam</h4><p>Interest-free input financing and pre-harvest capital with embedded Takaful.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">shield</span></div><h4>Parametric Takaful</h4><p>Satellite-triggered drought cover — automatic BaridiPay payouts when NDVI drops.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">groups</span></div><h4>P2P Mudaraba</h4><p>Crowdfund farms with profit-sharing — 40/45/15 split with full Sharia governance.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">agriculture</span></div><h4>IoT Ijara</h4><p>Lease-to-own irrigation, dryers and sensors with live telemetry monitoring.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">hub</span></div><h4>B2B Supply Chain</h4><p>Working-capital lines for input distributors and OAIC collection centres.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">eco</span></div><h4>Regen & ESG</h4><p>Carbon credits, Waqf, Zakat — track every dinar of impact.</p></div>
+        <div class="feature"><div class="ico"><span class="material-symbols-outlined">terrain</span></div><h4>OAZIS-LAND</h4><p>Fractional farmland via Musharakah Mutanaqisah — diminishing partnership.</p></div>
+      </div>
+
+      <div class="grid mt-32">
+        <div class="col-7 glass glass-lg">
+          <div class="eyebrow">How it works</div>
+          <h2 style="margin:4px 0 18px">Score → Finance → Protect → Repay</h2>
+          <div class="flow">
+            <div class="node active"><span class="material-symbols-outlined ico">satellite_alt</span><div class="title">Satellite Score</div></div>
+            <span class="arrow">→</span>
+            <div class="node"><span class="material-symbols-outlined ico">request_quote</span><div class="title">Islamic Finance</div></div>
+            <span class="arrow">→</span>
+            <div class="node"><span class="material-symbols-outlined ico">shield</span><div class="title">Embedded Takaful</div></div>
+            <span class="arrow">→</span>
+            <div class="node"><span class="material-symbols-outlined ico">payments</span><div class="title">Settlement</div></div>
+          </div>
+          <p class="text-2 mt-20" style="font-size:13.5px">Every credit decision is anchored in 90-day NDVI history, climate volatility (SPI), soil organic matter and rotation practice. Insurance is bundled at origination; payouts are triggered automatically when satellites detect drought stress.</p>
+        </div>
+        <div class="col-5 glass glass-lg" style="background:linear-gradient(135deg,rgba(45,212,191,0.10),rgba(161,216,32,0.05))">
+          <div class="eyebrow">Compliance</div>
+          <h2 style="margin:4px 0 16px">Built for Algeria</h2>
+          <div class="flex-row mb-12"><span class="chip chip-primary">Law 25-10</span><span class="text-2 text-sm">Permissioned DLT, no cryptocurrency</span></div>
+          <div class="flex-row mb-12"><span class="chip chip-ai">FilahaTech</span><span class="text-2 text-sm">Data partnership for crop intelligence</span></div>
+          <div class="flex-row mb-12"><span class="chip chip-secondary">AAOIFI</span><span class="text-2 text-sm">Sharia-board-certified contracts</span></div>
+          <div class="flex-row mb-12"><span class="chip"><span class="dot live"></span>BaridiPay</span><span class="text-2 text-sm">Native payment rails</span></div>
+          <div class="flex-row mb-12"><span class="chip chip-warning">OAIC</span><span class="text-2 text-sm">Cereals floor-price reference</span></div>
+        </div>
+      </div>
+
+      <div class="section-title mt-32"><div><div class="eyebrow">Live Pilot</div><h2>Snapshot from the four pilot wilayas</h2></div></div>
+      <div class="grid">
+        <div class="col-3 glass"><div class="kpi-label">Sétif</div><div class="kpi-value">1,420</div><div class="kpi-sub text-2">durum wheat farmers</div><div class="progress mt-12"><span style="width:78%"></span></div></div>
+        <div class="col-3 glass"><div class="kpi-label">Tiaret</div><div class="kpi-value">980</div><div class="kpi-sub text-2">mixed cereals</div><div class="progress mt-12"><span style="width:62%"></span></div></div>
+        <div class="col-3 glass"><div class="kpi-label">Blida</div><div class="kpi-value">560</div><div class="kpi-sub text-2">irrigated cereals</div><div class="progress mt-12"><span style="width:48%"></span></div></div>
+        <div class="col-3 glass"><div class="kpi-label">Annaba</div><div class="kpi-value">540</div><div class="kpi-sub text-2">cereals & legumes</div><div class="progress mt-12"><span style="width:54%"></span></div></div>
+      </div>
+
+      <div class="glass glass-lg mt-32" style="background:linear-gradient(135deg,rgba(148,211,193,0.16),rgba(161,216,32,0.08));text-align:center">
+        <div class="eyebrow">Ready to scale</div>
+        <h2 style="font-size:32px;margin:8px 0 12px">Mobilise capital. Insure climate. Empower farmers.</h2>
+        <p class="text-2" style="max-width:680px;margin:0 auto 20px">OAZIS is operational across Sétif, Tiaret, Blida and Annaba — ready to scale across all 48 wilayas with one orchestrated, Sharia-compliant stack.</p>
+        <div class="flex-row" style="justify-content:center">
+          <a class="btn btn-primary btn-lg" href="#platform">Open Platform</a>
+          <a class="btn btn-outline btn-lg" href="#knowledge">Visit Knowledge Hub</a>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>
+          <div class="brand mb-12"><div class="brand-mark">و</div><div class="brand-name">OA<span>ZIS</span></div></div>
+          <p class="text-2 text-sm" style="max-width:380px">Orchestration Agricole Zéro Intermédiation Standardisée. Sharia-compliant, collateral-free, satellite-powered agricultural finance for Algeria.</p>
+        </div>
+        <div>
+          <h5>Platform</h5>
+          <a href="#platform">Modules</a><a href="#intelligence">Intelligence</a><a href="#capital">Capital Hub</a><a href="#os">Command OS</a>
+        </div>
+        <div>
+          <h5>Resources</h5>
+          <a href="#knowledge">Workshops</a><a href="#knowledge">Learning</a><a href="#knowledge">News</a><a href="#knowledge">Community</a>
+        </div>
+        <div>
+          <h5>Compliance</h5>
+          <a>Law 25-10</a><a>AAOIFI</a><a>FilahaTech</a><a>OAIC reference</a>
+        </div>
+        <div class="legal">
+          <span>© 2026 OAZIS · واحة · All rights reserved.</span>
+          <span>Built for Algeria 🇩🇿 · Operated by an OAZIS SPV</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== PLATFORM =================== -->
+    <section id="page-platform" class="page">
+      <div class="section-title">
+        <div><div class="eyebrow">Platform Core</div><h2 id="platformTitle">Farmer Dashboard</h2></div>
+        <div class="flex-row">
+          <span class="chip"><span class="dot live"></span>Live</span>
+          <span class="chip chip-ai" id="dashRoleChip">Role · Farmer</span>
+        </div>
+      </div>
+
+      <div class="subnav" id="moduleSubnav">
+        <button class="pill active" data-mod="dashboard">Dashboard</button>
+        <button class="pill" data-mod="m1">M1 · Score</button>
+        <button class="pill" data-mod="m2">M2 · WRF</button>
+        <button class="pill" data-mod="m3">M3 · Murabaha/Salam</button>
+        <button class="pill" data-mod="m4">M4 · Takaful</button>
+        <button class="pill" data-mod="m5">M5 · Mudaraba</button>
+        <button class="pill" data-mod="m6">M6 · Ijara</button>
+        <button class="pill" data-mod="m7">M7 · SCF</button>
+        <button class="pill" data-mod="m8">M8 · ESG</button>
+        <button class="pill" data-mod="m9">M9 · LAND</button>
+      </div>
+
+      <!-- DASHBOARD CONTAINER -->
+      <div id="dashContainer"></div>
+
+      <!-- MODULE CONTAINER -->
+      <div id="modContainer" style="display:none"></div>
+    </section>
+
+    <!-- =================== INTELLIGENCE =================== -->
+    <section id="page-intelligence" class="page">
+      <div class="section-title">
+        <div><div class="eyebrow">Climate · Satellite · AI</div><h2>Intelligence Layer</h2></div>
+        <div class="flex-row">
+          <span class="chip"><span class="dot live"></span>Sentinel-2 · Landsat 9</span>
+          <span class="chip chip-ai">AI Agronomist</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="col-7 glass glass-lg">
+          <div class="flex-between mb-12"><div class="eyebrow">Live Algeria · NDVI 90-day mean</div><span class="chip chip-primary">Sentinel-2 L2A</span></div>
+          <div id="globeWrap"></div>
+          <div class="grid mt-20" style="gap:12px">
+            <div class="col-3 glass glass-tight"><div class="kpi-label">Sétif</div><div class="kpi-value" style="font-size:22px">0.61</div><div class="kpi-sub text-2">NDVI mean</div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">Tiaret</div><div class="kpi-value" style="font-size:22px">0.54</div><div class="kpi-sub text-2">NDVI mean</div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">Blida</div><div class="kpi-value" style="font-size:22px">0.68</div><div class="kpi-sub text-2">NDVI mean</div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">Annaba</div><div class="kpi-value" style="font-size:22px">0.71</div><div class="kpi-sub text-2">NDVI mean</div></div>
+          </div>
+        </div>
+        <div class="col-5 glass glass-lg">
+          <div class="eyebrow">AI Agronomist</div>
+          <h3 style="margin:4px 0 14px">Field assistant</h3>
+          <div id="aiChat" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;padding:8px 4px"></div>
+          <div class="flex-row mt-12">
+            <input id="aiInput" class="input" placeholder="Ask about NDVI, soil, rotation, weather..."/>
+            <button class="btn btn-primary" id="aiSend"><span class="material-symbols-outlined">send</span></button>
+          </div>
+          <div class="flex-row mt-12" style="flex-wrap:wrap">
+            <button class="chip" data-ai="When should I irrigate?">When should I irrigate?</button>
+            <button class="chip" data-ai="Estimate my yield risk this season">Estimate yield risk</button>
+            <button class="chip" data-ai="Should I rotate to lentils next year?">Rotate to lentils?</button>
+          </div>
+        </div>
+
+        <div class="col-6 glass glass-lg">
+          <div class="eyebrow">Climate Risk Index</div>
+          <h3 style="margin:4px 0 14px">SPI · Standardised Precipitation Index</h3>
+          <div class="canvas-wrap"><canvas id="spiChart"></canvas></div>
+        </div>
+        <div class="col-6 glass glass-lg">
+          <div class="eyebrow">Soil Organic Matter</div>
+          <h3 style="margin:4px 0 14px">Trend · pilot wilayas</h3>
+          <div class="canvas-wrap"><canvas id="soilChart"></canvas></div>
+        </div>
+
+        <div class="col-12 glass glass-lg">
+          <div class="flex-between"><div><div class="eyebrow">Climate intelligence</div><h3 style="margin:4px 0">7-day forecast & alerts</h3></div><span class="chip chip-warning"><span class="material-symbols-outlined" style="font-size:14px">warning</span> 2 alerts active</span></div>
+          <div class="grid mt-12">
+            <div class="col-3 glass glass-tight"><div class="mono">Tomorrow</div><div class="kpi-value" style="font-size:22px">28°C</div><div class="text-2 text-sm">Clear · 12% precip</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">Day 2</div><div class="kpi-value" style="font-size:22px">30°C</div><div class="text-2 text-sm">Sunny · 5% precip</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">Day 3</div><div class="kpi-value" style="font-size:22px">32°C</div><div class="text-2 text-sm">Hot · 0% precip</div></div>
+            <div class="col-3 glass glass-tight" style="border-color:rgba(255,180,171,0.4)"><div class="mono" style="color:var(--error)">Day 4 · Alert</div><div class="kpi-value" style="font-size:22px">35°C</div><div class="text-2 text-sm">Heat stress · NDVI watch</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">Day 5</div><div class="kpi-value" style="font-size:22px">31°C</div><div class="text-2 text-sm">Mild · 18% precip</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">Day 6</div><div class="kpi-value" style="font-size:22px">29°C</div><div class="text-2 text-sm">Cloudy · 40% precip</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">Day 7</div><div class="kpi-value" style="font-size:22px">26°C</div><div class="text-2 text-sm">Rain · 78% precip</div></div>
+            <div class="col-3 glass glass-tight"><div class="mono">10-day total</div><div class="kpi-value" style="font-size:22px">18mm</div><div class="text-2 text-sm">Below 5-yr avg</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== CAPITAL HUB =================== -->
+    <section id="page-capital" class="page">
+      <div class="section-title">
+        <div><div class="eyebrow">Unified Islamic Finance</div><h2>Capital Hub</h2></div>
+        <div class="flex-row">
+          <span class="chip chip-primary">Mudaraba</span>
+          <span class="chip chip-secondary">Murabaha</span>
+          <span class="chip chip-ai">Salam</span>
+          <span class="chip">WRF</span>
+          <span class="chip">SCF</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="col-3 glass"><div class="kpi-label">Capital Deployed</div><div class="kpi-value">450M</div><div class="kpi-sub text-2">DZD · 30-day</div></div>
+        <div class="col-3 glass"><div class="kpi-label">Active Contracts</div><div class="kpi-value">2,148</div><div class="kpi-sub text-2">All instruments</div></div>
+        <div class="col-3 glass"><div class="kpi-label">Avg. IRR</div><div class="kpi-value">13.4%</div><div class="kpi-sub kpi-up text-2">+0.8% MoM</div></div>
+        <div class="col-3 glass"><div class="kpi-label">NPL Ratio</div><div class="kpi-value">1.8%</div><div class="kpi-sub text-2">Below sector avg</div></div>
+
+        <div class="col-8 glass glass-lg">
+          <div class="flex-between mb-12"><div><div class="eyebrow">Marketplace</div><h3 style="margin:4px 0">Mudaraba opportunities</h3></div><button class="btn btn-ghost btn-sm">Filter</button></div>
+          <div id="capitalProjects"></div>
+        </div>
+        <div class="col-4 glass glass-lg">
+          <div class="eyebrow">Profit split (Sharia)</div>
+          <h3 style="margin:4px 0 14px">Mudaraba distribution</h3>
+          <div class="canvas-wrap"><canvas id="capitalDonut"></canvas></div>
+          <div class="donut-legend">
+            <span><span class="swatch" style="background:#94d3c1"></span>Investor 40%</span>
+            <span><span class="swatch" style="background:#a1d820"></span>Farmer 45%</span>
+            <span><span class="swatch" style="background:#2DD4BF"></span>OAZIS 15%</span>
+          </div>
+        </div>
+
+        <div class="col-6 glass glass-lg">
+          <div class="eyebrow">Salam Financing</div>
+          <h3 style="margin:4px 0 14px">Pre-harvest capital</h3>
+          <div id="capitalSalam"></div>
+        </div>
+        <div class="col-6 glass glass-lg">
+          <div class="eyebrow">Warehouse Receipts</div>
+          <h3 style="margin:4px 0 14px">DLT-registered grain collateral</h3>
+          <div id="capitalWRF"></div>
+        </div>
+
+        <div class="col-12 glass glass-lg">
+          <div class="eyebrow">Activity Feed</div>
+          <h3 style="margin:4px 0 14px">Settlements · last 24h</h3>
+          <table class="tbl">
+            <thead><tr><th>Time</th><th>Instrument</th><th>Counterparty</th><th>Amount</th><th>Status</th><th>DLT Hash</th></tr></thead>
+            <tbody id="activityFeed"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== OS =================== -->
+    <section id="page-os" class="page">
+      <div class="section-title">
+        <div><div class="eyebrow">Command Layer</div><h2>OAZIS Operating System</h2></div>
+        <div class="flex-row">
+          <span class="chip chip-ai"><span class="dot live"></span>Operator console</span>
+          <button class="btn btn-ghost btn-sm" id="osClear"><span class="material-symbols-outlined" style="font-size:16px">delete</span> Clear</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="col-8 glass glass-lg">
+          <div class="flex-between mb-12">
+            <div class="flex-row">
+              <span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span>
+              <span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span>
+              <span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span>
+              <span class="mono" style="margin-left:8px">oazis@control · ~/operations</span>
+            </div>
+            <span class="chip chip-primary">Connected</span>
+          </div>
+          <div id="terminal" class="terminal"></div>
+          <div class="flex-row mt-12">
+            <span class="mono" style="color:var(--primary)">~ $</span>
+            <input id="cmdInput" class="input" style="font-family:'Geist Mono',monospace;text-transform:none;letter-spacing:0;font-size:13px" placeholder="try: score sétif 40 | drought-sim | wrf-issue | help"/>
+          </div>
+        </div>
+        <div class="col-4 glass glass-lg">
+          <div class="eyebrow">Quick actions</div>
+          <h3 style="margin:4px 0 14px">One-click ops</h3>
+          <div class="bento" style="grid-template-columns:repeat(2,1fr)">
+            <button class="b" onclick="execCmd('score sétif 40 wheat')"><span class="material-symbols-outlined" style="color:var(--primary);font-size:22px">speed</span><div class="num">M1</div><div style="font-size:13px;font-weight:600">Run Score</div></button>
+            <button class="b" onclick="execCmd('drought-sim')"><span class="material-symbols-outlined" style="color:var(--primary);font-size:22px">shield</span><div class="num">M4</div><div style="font-size:13px;font-weight:600">Drought Sim</div></button>
+            <button class="b" onclick="execCmd('wrf-issue 5000 durum')"><span class="material-symbols-outlined" style="color:var(--primary);font-size:22px">warehouse</span><div class="num">M2</div><div style="font-size:13px;font-weight:600">Issue WRF</div></button>
+            <button class="b" onclick="execCmd('payout 450000 baridipay')"><span class="material-symbols-outlined" style="color:var(--primary);font-size:22px">payments</span><div class="num">PAY</div><div style="font-size:13px;font-weight:600">BaridiPay</div></button>
+          </div>
+          <h4 class="mt-20" style="font-size:14px;margin-bottom:8px">Keyboard shortcuts</h4>
+          <div class="shortcut"><span>Open command palette</span><span><span class="kbd">⌘</span><span class="kbd">K</span></span></div>
+          <div class="shortcut"><span>Go to Score</span><span><span class="kbd">G</span><span class="kbd">1</span></span></div>
+          <div class="shortcut"><span>Go to Takaful</span><span><span class="kbd">G</span><span class="kbd">4</span></span></div>
+          <div class="shortcut"><span>Simulate drought</span><span><span class="kbd">D</span></span></div>
+          <div class="shortcut"><span>Toggle role</span><span><span class="kbd">R</span></span></div>
+        </div>
+
+        <div class="col-12 glass glass-lg">
+          <div class="eyebrow">Live operations</div>
+          <h3 style="margin:4px 0 14px">System health</h3>
+          <div class="grid">
+            <div class="col-3 glass glass-tight"><div class="kpi-label">DLT Throughput</div><div class="kpi-value" style="font-size:24px">412 tx/s</div><div class="progress mt-12"><span style="width:72%"></span></div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">Satellite Sync</div><div class="kpi-value" style="font-size:24px">99.97%</div><div class="progress mt-12"><span style="width:99%"></span></div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">BaridiPay</div><div class="kpi-value" style="font-size:24px">1.2s p95</div><div class="progress mt-12"><span style="width:88%"></span></div></div>
+            <div class="col-3 glass glass-tight"><div class="kpi-label">IoT Devices</div><div class="kpi-value" style="font-size:24px">3,128</div><div class="progress mt-12"><span style="width:65%"></span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== KNOWLEDGE =================== -->
+    <section id="page-knowledge" class="page">
+      <div class="section-title">
+        <div><div class="eyebrow">Education · Community</div><h2>Knowledge Hub</h2></div>
+        <div class="flex-row">
+          <span class="chip"><span class="dot live"></span>124 online</span>
+          <span class="chip chip-primary">8 experts available</span>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="ws">Workshops</button>
+        <button class="tab-btn" data-tab="learn">Learning</button>
+        <button class="tab-btn" data-tab="news">News</button>
+        <button class="tab-btn" data-tab="community">Community</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-ws">
+        <div class="card-grid" id="workshopsGrid"></div>
+      </div>
+      <div class="tab-panel" id="tab-learn">
+        <div class="grid">
+          <div class="col-4 glass glass-lg">
+            <div class="eyebrow">Courses</div>
+            <h3 style="margin:4px 0 14px">Self-paced</h3>
+            <div id="coursesList"></div>
+          </div>
+          <div class="col-4 glass glass-lg">
+            <div class="eyebrow">Articles</div>
+            <h3 style="margin:4px 0 14px">Deep reads</h3>
+            <div id="articlesList"></div>
+          </div>
+          <div class="col-4 glass glass-lg">
+            <div class="eyebrow">Videos</div>
+            <h3 style="margin:4px 0 14px">Watch & learn</h3>
+            <div id="videosList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-news">
+        <div class="grid" id="newsGrid"></div>
+      </div>
+      <div class="tab-panel" id="tab-community">
+        <div class="grid">
+          <div class="col-8 glass glass-lg">
+            <div class="flex-between mb-12"><div><div class="eyebrow">Forum</div><h3 style="margin:4px 0">Recent topics</h3></div><button class="btn btn-primary btn-sm" onclick="openForumModal()"><span class="material-symbols-outlined" style="font-size:16px">add</span> Start a discussion</button></div>
+            <table class="tbl">
+              <thead><tr><th>Topic</th><th>Author</th><th>Replies</th><th>Last activity</th><th>Tags</th></tr></thead>
+              <tbody id="forumTopics"></tbody>
+            </table>
+          </div>
+          <div class="col-4 glass glass-lg">
+            <div class="eyebrow">Top contributors</div>
+            <h3 style="margin:4px 0 14px">This month</h3>
+            <div class="avatar-row mb-12">
+              <span class="avatar">AB</span><span class="avatar">MK</span><span class="avatar">OL</span><span class="avatar">YN</span><span class="avatar">SR</span><span class="avatar">FH</span>
+            </div>
+            <div class="glass glass-tight">
+              <div class="eyebrow">Featured</div>
+              <h4 style="margin:6px 0">Embedded Takaful — why it matters</h4>
+              <p class="text-2 text-sm">A practical breakdown of bundling parametric drought cover at Murabaha origination.</p>
+              <button class="btn btn-ghost btn-sm mt-12" onclick="toast('Featured opened','Discussion thread loaded.')">Read thread</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Floating expert button -->
+<button class="floater" onclick="openExpertModal()"><span class="material-symbols-outlined">support_agent</span> Ask an Expert</button>
+
+<!-- Modal container -->
+<div class="modal-back" id="modalBack"><div class="modal" id="modalBox"></div></div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
